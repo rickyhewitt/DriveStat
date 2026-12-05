@@ -1,0 +1,26 @@
+name: Feature Request
+description: Suggest an improvement or new feature for DriveStat
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or Use Case
+      description: What problem would this feature solve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Solution
+      description: Describe how you envision this working in DriveStat.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional Context (optional)
+      description: Any mockups, references, or hardware details.
+    validations:
+      required: false

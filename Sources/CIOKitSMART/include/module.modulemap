@@ -1,0 +1,4 @@
+module CIOKitSMART {
+    header "IOKitSMARTBridge.h"
+    export *
+}

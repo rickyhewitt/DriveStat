@@ -1,0 +1,70 @@
+name: Bug Report
+description: Report a bug, crash, or SMART reading issue in DriveStat
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug! Please avoid posting real drive serial numbers in public issues.
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: A clear description of the bug and what you expected to happen.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      placeholder: |
+        1. Open DriveStat
+        2. Select drive...
+        3. Observe...
+    validations:
+      required: true
+  - type: input
+    id: macos_version
+    attributes:
+      label: macOS Version
+      description: e.g., macOS 15.x / macOS 26.x
+      placeholder: macOS 15.x
+    validations:
+      required: true
+  - type: dropdown
+    id: chip
+    attributes:
+      label: Mac Chip / Architecture
+      options:
+        - Apple Silicon (M-series)
+        - Intel (x86_64)
+    validations:
+      required: true
+  - type: dropdown
+    id: drive_bus
+    attributes:
+      label: Drive Bus Type
+      options:
+        - Internal NVMe (Apple Fabric / PCIe)
+        - External Thunderbolt / USB4
+        - External USB (Mass Storage / UASP)
+        - Internal / External SATA
+        - Multiple / Not drive-specific
+    validations:
+      required: true
+  - type: input
+    id: drive_model
+    attributes:
+      label: Drive Model (optional)
+      description: Hardware model name (do NOT include serial numbers).
+      placeholder: e.g., APPLE SSD AP1024Z, Samsung 990 PRO
+    validations:
+      required: false
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant Logs or Screenshots (optional)
+      description: Paste any console output or attach screenshots (redact serial numbers if needed).
+    validations:
+      required: false
