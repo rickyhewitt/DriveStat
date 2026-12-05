@@ -63,15 +63,12 @@ jobs:
             "${APP}"
           codesign --verify --deep --strict --verbose=2 "${APP}"
 
-      - name: Package .dmg, .zip, and SHA-256 checksums
+      - name: Package .dmg and SHA-256 checksums
         env:
           TAG: ${{ github.ref_name }}
         run: |
           set -euo pipefail
-          ZIP_NAME="DriveStat-${TAG}-macOS.zip"
           DMG_NAME="DriveStat-${TAG}-macOS.dmg"
-
-          ditto -c -k --sequesterRsrc --keepParent dist/DriveStat.app "dist/${ZIP_NAME}"
 
           mkdir -p dist/dmg-root
           cp -R dist/DriveStat.app dist/dmg-root/
@@ -83,7 +80,7 @@ jobs:
             -format UDZO \
             "dist/${DMG_NAME}"
 
-          (cd dist && shasum -a 256 "${DMG_NAME}" "${ZIP_NAME}" > SHA256SUMS.txt)
+          (cd dist && shasum -a 256 "${DMG_NAME}" > SHA256SUMS.txt)
           cat dist/SHA256SUMS.txt
 
       - name: Create GitHub Release
@@ -93,7 +90,6 @@ jobs:
         run: |
           gh release create "${TAG}" \
             "dist/DriveStat-${TAG}-macOS.dmg" \
-            "dist/DriveStat-${TAG}-macOS.zip" \
             "dist/SHA256SUMS.txt" \
             --title "DriveStat ${TAG}" \
             --generate-notes
