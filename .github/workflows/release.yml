@@ -1,0 +1,99 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build & Publish macOS Release
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Run unit tests
+        run: swift test
+
+      - name: Build Universal binary (arm64 + x86_64)
+        run: |
+          swift build -c release --arch arm64 --arch x86_64
+          lipo -info .build/apple/Products/Release/DriveStat
+
+      - name: Assemble & sign DriveStat.app
+        env:
+          TAG: ${{ github.ref_name }}
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          set -euo pipefail
+          VERSION="${TAG#v}"
+          APP="dist/DriveStat.app"
+
+          rm -rf dist
+          mkdir -p "${APP}/Contents/MacOS" "${APP}/Contents/Resources"
+
+          cp .build/apple/Products/Release/DriveStat "${APP}/Contents/MacOS/DriveStat"
+          chmod +x "${APP}/Contents/MacOS/DriveStat"
+
+          xcrun actool AppSupport/Assets.xcassets \
+            --compile "${APP}/Contents/Resources" \
+            --platform macosx \
+            --minimum-deployment-target 12.0 \
+            --app-icon AppIcon \
+            --output-partial-info-plist dist/assetcatalog_generated_info.plist
+
+          cp AppSupport/Info.plist "${APP}/Contents/Info.plist"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleExecutable DriveStat" "${APP}/Contents/Info.plist"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier com.drivestat.app" "${APP}/Contents/Info.plist"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleName DriveStat" "${APP}/Contents/Info.plist"
+          /usr/libexec/PlistBuddy -c "Set :LSMinimumSystemVersion 12.0" "${APP}/Contents/Info.plist"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString ${VERSION}" "${APP}/Contents/Info.plist"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion ${BUILD_NUMBER}" "${APP}/Contents/Info.plist"
+          plutil -lint "${APP}/Contents/Info.plist"
+
+          printf 'APPL????' > "${APP}/Contents/PkgInfo"
+
+          codesign --force --deep --sign - \
+            --entitlements AppSupport/DriveStat.entitlements \
+            "${APP}"
+          codesign --verify --deep --strict --verbose=2 "${APP}"
+
+      - name: Package .dmg, .zip, and SHA-256 checksums
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          ZIP_NAME="DriveStat-${TAG}-macOS.zip"
+          DMG_NAME="DriveStat-${TAG}-macOS.dmg"
+
+          ditto -c -k --sequesterRsrc --keepParent dist/DriveStat.app "dist/${ZIP_NAME}"
+
+          mkdir -p dist/dmg-root
+          cp -R dist/DriveStat.app dist/dmg-root/
+          ln -s /Applications dist/dmg-root/Applications
+          hdiutil create \
+            -volname "DriveStat ${TAG}" \
+            -srcfolder dist/dmg-root \
+            -ov \
+            -format UDZO \
+            "dist/${DMG_NAME}"
+
+          (cd dist && shasum -a 256 "${DMG_NAME}" "${ZIP_NAME}" > SHA256SUMS.txt)
+          cat dist/SHA256SUMS.txt
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release create "${TAG}" \
+            "dist/DriveStat-${TAG}-macOS.dmg" \
+            "dist/DriveStat-${TAG}-macOS.zip" \
+            "dist/SHA256SUMS.txt" \
+            --title "DriveStat ${TAG}" \
+            --generate-notes
